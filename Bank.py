@@ -1,4 +1,7 @@
+import customtkinter as ctk
 import os
+ctk.set_appearance_mode("System") 
+ctk.set_default_color_theme("blue") 
 base_dir = os.path.dirname(os.path.abspath(__file__))
 file_path = os.path.join(base_dir, "data", "balance.txt")
 history_path = os.path.join(base_dir, "data", "history.txt")
@@ -35,8 +38,9 @@ class BankAccount:
         try:
             with open(self.file_path, "r", encoding="utf-8") as f:
                 return float(f.read())
-        except FileNotFoundError:
+        except (FileNotFoundError, ValueError):
             return 1000.0
+        
 
     def save_balance(self):
         with open(self.file_path, "w", encoding="utf-8") as f:
@@ -54,39 +58,77 @@ class BankAccount:
             return "\nTransaction history is empty."
 
 account = BankAccount(file_path, history_path)
-print(account.show_balance())
 
-while True:
-    print("1 - Deposit \n2 - Withdraw \n3 - Check balance \n4 - Exit \n5 - Transaction history")
-    choice = input("Choose an action: ")
-
-    if choice == "1":
-        try:
-            amount = float(input("Enter deposit amount: "))
-            success, message = account.deposit(amount)
-            print(message)
-        except ValueError:
-            print("Error! Please enter a number.")
-            continue
-
-    elif choice == "2":
-        try:
-            amount = float(input("Enter withdrawal amount: "))
-            success, message = account.withdraw(amount)
-            print(message)
-        except ValueError:
-            print("Error! Please enter a number.")
-            continue
-
-    elif choice == "3":
-        print(account.show_balance())
-
-    elif choice == "4":
-        print("Goodbye!")
-        break
-
-    elif choice == "5":
-        print(account.show_history())
-
+def handle_deposit():
+    amount_str = amount_entry.get()
+    
+    try:
+        amount = float(amount_str)
+    except ValueError:
+        balance_label.configure(text="Error: enter a number!")
+        return
+    
+    success, message = account.deposit(amount)
+    
+    if success:
+        balance_label.configure(text=f"Balance: {account.balance}")
+        amount_entry.delete(0, ctk.END) 
     else:
-        print("Unknown command. Please choose from 1 to 5.")
+        balance_label.configure(text=message)
+
+def handle_withdraw():
+    amount_str = amount_entry.get()
+    try:
+        amount = float(amount_str)
+    except ValueError:
+        balance_label.configure(text="Error: enter a number!")
+        return
+        
+    success, message = account.withdraw(amount)
+    
+    if success:
+        balance_label.configure(text=f"Balance: {account.balance}")
+        amount_entry.delete(0, ctk.END)
+    else:
+        balance_label.configure(text=message)
+
+def handle_history():
+    history_text = account.show_history()
+    history_window = ctk.CTkToplevel(root)
+    history_window.title("Transaction History")
+    history_window.geometry("300x400")
+    
+    text = ctk.CTkTextbox(history_window, font=("Consolas", 14))
+    text.pack(fill="both", expand=True, padx=10, pady=10)
+    text.insert("0.0", history_text)
+    text.configure(state="disabled") 
+
+root = ctk.CTk() 
+root.title("My bank")
+root.geometry("350x450")
+
+title_label = ctk.CTkLabel(root, text="Personal Account", font=("Arial", 24, "bold"))
+title_label.pack(pady=(20, 10))
+
+balance_label = ctk.CTkLabel(root, text=f"Balance: {account.balance}", font=("Arial", 20, "bold"), text_color="#2e7d32")
+balance_label.pack(pady=10)
+
+amount_entry = ctk.CTkEntry(root, font=("Arial", 16), justify="center", placeholder_text="Enter amount")
+amount_entry.pack(pady=10, padx=20, fill="x")
+
+button_frame = ctk.CTkFrame(root, fg_color="transparent")
+button_frame.pack(pady=10)
+
+deposit_btn = ctk.CTkButton(button_frame, text="Deposit", command=handle_deposit, fg_color="#4caf50", hover_color="#388e3c")
+deposit_btn.grid(row=0, column=0, padx=10)
+
+withdraw_btn = ctk.CTkButton(button_frame, text="Withdraw", command=handle_withdraw, fg_color="#f44336", hover_color="#d32f2f")
+withdraw_btn.grid(row=0, column=1, padx=10)
+
+history_btn = ctk.CTkButton(root, text="History", command=handle_history, fg_color="#2196f3", hover_color="#1976d2")
+history_btn.pack(pady=10, padx=20, fill="x")
+
+exit_btn = ctk.CTkButton(root, text="Exit", command=root.destroy, fg_color="#607d8b", hover_color="#455a64")
+exit_btn.pack(pady=20, padx=20, fill="x")
+
+root.mainloop()
