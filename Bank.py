@@ -1,78 +1,90 @@
 import customtkinter as ctk
 import os
+import sqlite3
 ctk.set_appearance_mode("System") 
 ctk.set_default_color_theme("blue") 
 base_dir = os.path.dirname(os.path.abspath(__file__))
-file_path = os.path.join(base_dir, "data", "balance.txt")
-history_path = os.path.join(base_dir, "data", "history.txt")
+db_path = os.path.join(base_dir, "bank.db")
 
-class BankAccount:
-    def __init__(self, file_path, history_path):
-        self.file_path = file_path
-        self.history_path = history_path
-        os.makedirs(os.path.dirname(self.file_path), exist_ok=True)
+class BankAccountDB:
+    def __init__(self, db_path, user_id):
+        self.db_path = db_path
+        self.user_id = user_id
         self.balance = self.load_balance()
 
     def deposit(self, amount):
         if amount <= 0:
             return False, "Deposit amount must be greater than zero."
+    
         self.balance += amount
-        self.add_to_history(f"Deposit: + {amount}")
-        self.save_balance()
+    
+        conn = sqlite3.connect(self.db_path)
+        cursor = conn.cursor()
+        cursor.execute("UPDATE users SET balance = ? WHERE id = ?", (self.balance, self.user_id))
+        cursor.execute("INSERT INTO history (user_id, operation, amount) VALUES (?, ?, ?)", (self.user_id, "Deposit", amount))
+    
+        conn.commit()
+        conn.close()
+    
         return True, f"Deposit successful. Current balance: {self.balance}"
 
     def withdraw(self, amount):
         if amount <= 0:
             return False, "Withdrawal amount must be greater than zero."
+    
         if self.balance < amount:
             return False, "Insufficient funds."
+    
         self.balance -= amount
-        self.add_to_history(f"Withdrawal: - {amount}")
-        self.save_balance()
+    
+        conn = sqlite3.connect(self.db_path)
+        cursor = conn.cursor()
+        cursor.execute("UPDATE users SET balance = ? WHERE id = ?", (self.balance, self.user_id))
+        cursor.execute("INSERT INTO history (user_id, operation, amount) VALUES (?, ?, ?)", (self.user_id, "Withdrawal", amount))
+    
+        conn.commit()
+        conn.close()
+    
         return True, f"Withdrawal successful. Current balance: {self.balance}"
-
-    def show_balance(self):
-        return f"Current balance: {self.balance}"
-
+    
     def load_balance(self):
-        try:
-            with open(self.file_path, "r", encoding="utf-8") as f:
-                return float(f.read())
-        except (FileNotFoundError, ValueError):
-            return 1000.0
-        
-
-    def save_balance(self):
-        with open(self.file_path, "w", encoding="utf-8") as f:
-            f.write(str(self.balance))
-
-    def add_to_history(self, operation_text):
-        with open(self.history_path, "a", encoding="utf-8") as f:
-            f.write(operation_text + "\n")
+        conn = sqlite3.connect(self.db_path)
+        cursor = conn.cursor()
+        cursor.execute("SELECT balance FROM users WHERE id = ?", (self.user_id,))
+        result = cursor.fetchone()
+        conn.close()
+        return result[0] if result else 0.0
 
     def show_history(self):
-        try:
-            with open(self.history_path, "r", encoding="utf-8") as f:
-                return f.read()
-        except FileNotFoundError:
-            return "\nTransaction history is empty."
+        conn = sqlite3.connect(self.db_path)
+        cursor = conn.cursor()
+        cursor.execute("SELECT operation, amount FROM history WHERE user_id = ?", (self.user_id,))
+        rows = cursor.fetchall()
+        conn.close()
+    
+        if not rows:
+            return "No transactions yet."
+    
+        result = ""
+        for op, amt in rows:
+            result += f"{op}: {amt}\n"
+        return result
 
-account = BankAccount(file_path, history_path)
+account_alice = BankAccountDB(db_path, user_id=1)
 
 def handle_deposit():
     amount_str = amount_entry.get()
-    
     try:
         amount = float(amount_str)
     except ValueError:
         balance_label.configure(text="Error: enter a number!")
         return
     
-    success, message = account.deposit(amount)
+    success, message = account_alice.deposit(amount)
     
     if success:
-        balance_label.configure(text=f"Balance: {account.balance}")
-        amount_entry.delete(0, ctk.END) 
+        balance_label.configure(text=f"Balance: {account_alice.balance}")
+        amount_entry.delete(0, ctk.END)
     else:
         balance_label.configure(text=message)
 
@@ -84,24 +96,28 @@ def handle_withdraw():
         balance_label.configure(text="Error: enter a number!")
         return
         
-    success, message = account.withdraw(amount)
+    success, message = account_alice.withdraw(amount)
     
     if success:
-        balance_label.configure(text=f"Balance: {account.balance}")
+        balance_label.configure(text=f"Balance: {account_alice.balance}")
         amount_entry.delete(0, ctk.END)
     else:
         balance_label.configure(text=message)
 
 def handle_history():
-    history_text = account.show_history()
+    history_text = account_alice.show_history()
+    
     history_window = ctk.CTkToplevel(root)
     history_window.title("Transaction History")
     history_window.geometry("300x400")
     
     text = ctk.CTkTextbox(history_window, font=("Consolas", 14))
     text.pack(fill="both", expand=True, padx=10, pady=10)
+    
     text.insert("0.0", history_text)
-    text.configure(state="disabled") 
+    
+    text.configure(state="disabled")
+
 
 root = ctk.CTk() 
 root.title("My bank")
@@ -110,7 +126,7 @@ root.geometry("350x450")
 title_label = ctk.CTkLabel(root, text="Personal Account", font=("Arial", 24, "bold"))
 title_label.pack(pady=(20, 10))
 
-balance_label = ctk.CTkLabel(root, text=f"Balance: {account.balance}", font=("Arial", 20, "bold"), text_color="#2e7d32")
+balance_label = ctk.CTkLabel(root, text=f"Balance: {account_alice.balance}", font=("Arial", 20, "bold"), text_color="#2e7d32")
 balance_label.pack(pady=10)
 
 amount_entry = ctk.CTkEntry(root, font=("Arial", 16), justify="center", placeholder_text="Enter amount")
