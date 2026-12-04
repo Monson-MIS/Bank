@@ -1,46 +1,89 @@
-# 🏦 Console Bank Account Simulator (Bank CLI)
+# 🏦 Desktop Bank Account Simulator (GUI + SQLite)
 
-An educational Python pet project demonstrating Object-Oriented Programming (OOP), file system operations, and exception handling.
+![Python](https://img.shields.io/badge/Python-3.8%2B-blue?logo=python&logoColor=white)
+![GUI](https://img.shields.io/badge/GUI-CustomTkinter-1f6aa5)
+![Database](https://img.shields.io/badge/Database-SQLite3-003B57?logo=sqlite&logoColor=white)
 
-The application simulates basic bank account operations and automatically saves progress between sessions.
+A modern desktop banking application built with Python, **CustomTkinter**, and **SQLite**. 
+
+This project evolved from a basic CLI script into a full GUI application demonstrating **Object-Oriented Programming (OOP)**, relational database design, user authentication, and event-driven interface programming.
+
+---
 
 ## ✨ Features
-* **Deposit funds** with input validation to ensure positive amounts.
-* **Withdraw funds** with balance sufficiency checks.
-* **Check current balance** (default starting balance is `1000.0`).
-* **Transaction history:** automatic logging of all deposits and withdrawals into a separate file.
-* **Auto-save:** data is stored locally in the `data/` directory and persists after restarting the program.
+
+- **User Authentication:** Dedicated login window that validates users against the SQLite database before granting access to the account.
+- **Modern GUI:** Clean, responsive interface built with `CustomTkinter` that automatically adapts to your OS theme (Light/Dark mode).
+- **Deposit & Withdraw:** Real-time balance updates with input validation (blocking negative amounts, non-numeric strings, and overdrafts).
+- **Transaction History:** Dedicated pop-up window displaying a full log of deposits and withdrawals fetched directly from the database.
+- **SQLite Persistence:** Automatically initializes `bank.db` on the first run with two relational tables (`users` and `history`) and a default test user.
+
+---
 
 ## 🛠 Tech Stack
-* **Python 3** (uses only the built-in `os` module; no external dependencies required).
 
-## 🚀 How to Run
+- **Language:** Python 3
+- **GUI Framework:** CustomTkinter
+- **Database:** SQLite3 (built-in `sqlite3` module)
+- **Utilities:** Built-in `os` module for cross-platform path resolution
 
-1. Clone the repository to your local machine:
+---
+
+## 🚀 Getting Started
+
+### 1. Clone the repository
 ```bash
 git clone https://github.com/Monson-MIS/Bank.git
-```
-
-2. Navigate to the project directory:
-```bash
 cd Bank
 ```
 
-3. Run the main script:
+### 2. Install dependencies
+This project requires `customtkinter` for the graphical interface:
+```bash
+pip install customtkinter
+```
+
+### 3. Run the application
 ```bash
 python Bank.py
 ```
 *(Note: On macOS or Linux, you may need to use `python3 Bank.py`)*
 
+### 🔑 Default Test Account
+On the first launch, the database is automatically created with a pre-configured user so you can test the app right away:
+- **Username:** `Alice`
+- **Starting Balance:** `1000.0`
+
+---
+
 ## 📂 Project Structure
+
 ```text
 Bank/
-├── data/               # Created automatically on the first run
-│   ├── balance.txt     # Current user balance
-│   └── history.txt     # Log of all transactions
-├── Bank.py             # Main application source code
+├── bank.db             # SQLite database (auto-generated on the first run)
+├── Bank.py             # Main application (DB logic, OOP backend, and GUI)
 └── README.md           # Project documentation
 ```
 
+---
+
+## 🗄 Database Schema
+
+The application manages two linked tables inside `bank.db`:
+- **`users`**: Stores `id` (Primary Key), `name`, and `balance`.
+- **`history`**: Stores `id` (Primary Key), `user_id` (Foreign Key), `operation` (`Deposit` / `Withdrawal`), and `amount`.
+
+---
+
+## 🗺 Roadmap (Future Improvements)
+
+- [ ] Add user registration (Sign Up) directly from the login screen.
+- [ ] Add password/PIN hashing for secure authentication.
+- [ ] Record timestamps for every transaction in the `history` table.
+- [ ] Refactor code into separate modules (`database.py`, `gui.py`, `models.py`).
+
+---
+
 ## 🤝 Feedback & Contributions
-This project was built while learning Python and OOP. Any constructive feedback, code review tips, or feature ideas are welcome in the **Issues** section!
+
+This project was built while practicing Python, OOP, GUI development, and SQL databases. Any constructive feedback, code review tips, or feature ideas are welcome in the **Issues** tab!
