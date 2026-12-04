@@ -60,9 +60,8 @@ On the first launch, the database is automatically created with a pre-configured
 
 ```text
 Bank/
-├── bank.db             # SQLite database (auto-generated on the first run)
-├── Bank.py             # Main application (DB logic, OOP backend, and GUI)
-└── README.md           # Project documentation
+├── Bank_db.py            
+└── README.md        
 ```
 
 ---
